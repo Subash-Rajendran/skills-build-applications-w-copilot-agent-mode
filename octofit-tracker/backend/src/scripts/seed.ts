@@ -16,6 +16,20 @@ async function upsertDemoUser(name: string, email: string, teamId: InstanceType<
   return user;
 }
 
+async function upsertDemoActivity(
+  userId: InstanceType<typeof User>['_id'],
+  teamId: InstanceType<typeof Team>['_id'],
+  type: string,
+  minutes: number,
+  occurredAt: Date,
+) {
+  await Activity.updateOne(
+    { user: userId, team: teamId, type, occurredAt },
+    { $set: { user: userId, team: teamId, type, minutes, points: minutes, occurredAt } },
+    { upsert: true, runValidators: true },
+  );
+}
+
 export async function seed() {
   await connectDatabase();
   try {
@@ -34,16 +48,8 @@ export async function seed() {
 
     const monaRunAt = new Date('2026-01-10T12:00:00.000Z');
     const hubotCycleAt = new Date('2026-01-11T12:00:00.000Z');
-    await Activity.updateOne(
-      { user: mona._id, team: octocats._id, type: 'run', occurredAt: monaRunAt },
-      { $set: { user: mona._id, team: octocats._id, type: 'run', minutes: 40, points: 40, occurredAt: monaRunAt } },
-      { upsert: true, runValidators: true },
-    );
-    await Activity.updateOne(
-      { user: hubot._id, team: robocats._id, type: 'cycle', occurredAt: hubotCycleAt },
-      { $set: { user: hubot._id, team: robocats._id, type: 'cycle', minutes: 25, points: 25, occurredAt: hubotCycleAt } },
-      { upsert: true, runValidators: true },
-    );
+    await upsertDemoActivity(mona._id, octocats._id, 'run', 40, monaRunAt);
+    await upsertDemoActivity(hubot._id, robocats._id, 'cycle', 25, hubotCycleAt);
     await Workout.updateOne(
       { title: 'Intervals' },
       { $set: { title: 'Intervals', focus: 'endurance', minutes: 30, difficulty: 'moderate' } },
